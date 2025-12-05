@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>E-Commerce Stock Management System</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --primary:#2b6cb0;
+      --success:#2f855a;
+      --warning:#d69e2e;
+      --danger:#c53030;
+      --table-border:#e5e7eb;
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background:var(--bg);
+      margin:0;
+      padding:24px;
+      color:#111827;
+    }
+    .container{max-width:1100px;margin:0 auto}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    header h1{font-size:20px;margin:0}
+    .card{
+      background:var(--card);
+      border-radius:8px;
+      box-shadow:0 2px 6px rgba(0,0,0,0.04);
+      padding:18px;
+      margin-bottom:18px;
+    }
+    form .row{display:flex;gap:12px;flex-wrap:wrap}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type="text"], input[type="number"], select{
+      padding:10px 12px;
+      border:1px solid #d1d5db;
+      border-radius:6px;
+      min-width:0;
+      font-size:14px;
+    }
+    .form-field{flex:1 1 200px;min-width:160px}
+    .btn{
+      padding:8px 12px;border-radius:6px;border:0;cursor:pointer;font-weight:600;
+      display:inline-flex;align-items:center;gap:8px;
+    }
+    .btn-primary{background:var(--primary);color:white}
+    .btn-muted{background:#eef2ff;color:var(--primary)}
+    .btn-danger{background:var(--danger);color:white}
+    .btn-small{padding:6px 8px;font-size:13px;border-radius:6px}
+    .table-wrap{overflow:auto}
+    table{width:100%;border-collapse:collapse;background:var(--card);border-radius:6px;overflow:hidden}
+    th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--table-border);font-size:14px}
+    th{background:#fafafa;font-weight:700;color:#374151}
+    tr:last-child td{border-bottom:none}
+    .status{
+      padding:6px 8px;border-radius:999px;font-weight:700;font-size:13px;display:inline-block;
+    }
+    .status.in{background:#e6ffed;color:var(--success);border:1px solid rgba(47,133,90,0.15)}
+    .status.low{background:#fff8e1;color:var(--warning);border:1px solid rgba(214,158,46,0.15)}
+    .status.out{background:#ffeaea;color:var(--danger);border:1px solid rgba(197,48,48,0.12)}
+    .actions{display:flex;gap:8px}
+    .muted-note{color:var(--muted);font-size:13px;margin-top:6px}
+    @media (max-width:700px){
+      header{flex-direction:column;align-items:flex-start}
+      .form-field{flex:1 1 100%}
+      th:nth-child(3), td:nth-child(3){display:none} /* hide price on tiny screens */
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>E-Commerce Stock Management System</h1>
+        <div class="muted-note">Add products, auto-detect stock status, reduce stock, or delete items.</div>
+      </div>
+    </header>
+
+    <section class="card" aria-labelledby="add-heading">
+      <h2 id="add-heading" style="margin-top:0;margin-bottom:12px">Add new products to stock</h2>
+
+      <form id="productForm" onsubmit="return false;">
+        <div class="row">
+          <div class="form-field">
+            <label for="pname">Product Name</label>
+            <input id="pname" type="text" placeholder="e.g. Sports Shoes" required />
+          </div>
+
+          <div class="form-field">
+            <label for="pcat">Category</label>
+            <select id="pcat" required>
+              <option value="">-- Choose category --</option>
+              <option>Clothing</option>
+              <option>Electronics</option>
+              <option>Home</option>
+              <option>Toys</option>
+              <option>Beauty</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="price">Price (₹)</label>
+            <input id="price" type="number" min="0" step="0.01" placeholder="e.g. 499.00" required />
+          </div>
+
+          <div class="form-field">
+            <label for="stock">Total Stock (initial quantity)</label>
+            <input id="stock" type="number" min="0" step="1" placeholder="e.g. 25" required />
+          </div>
+
+          <div style="display:flex;align-items:flex-end;gap:8px">
+            <button id="addBtn" class="btn btn-primary">Add Product</button>
+            <button id="clearBtn" class="btn btn-muted" type="button">Clear</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="table-heading">
+      <h2 id="table-heading" style="margin-top:0;margin-bottom:12px">Products</h2>
+
+      <div class="table-wrap">
+        <table id="productTable" aria-live="polite">
+          <thead>
+            <tr>
+              <th>Product Name</th>
+              <th>Category</th>
+              <th>Price (₹)</th>
+              <th>Stock Left</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- rows appended here -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="muted-note" style="margin-top:12px">
+        Rules: stock > 10 → <strong>In Stock</strong>, 1–10 → <strong>Low Stock</strong>, 0 → <strong>Out of Stock</strong>.
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Product list stored as array of objects {id, name, category, price, stock}
+    const STORAGE_KEY = 'ecom_products_v1';
+
+    // DOM references
+    const pname = document.getElementById('pname');
+    const pcat  = document.getElementById('pcat');
+    const price = document.getElementById('price');
+    const stock = document.getElementById('stock');
+    const addBtn = document.getElementById('addBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const tbody = document.querySelector('#productTable tbody');
+
+    let products = [];
+
+    // Utility: load & save
+    function loadProducts(){
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        products = raw ? JSON.parse(raw) : [];
+      } catch(e){
+        console.error('Failed to load products', e);
+        products = [];
+      }
+    }
+    function saveProducts(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    }
+
+    // Generate unique id (simple)
+    function uid(){
+      return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+    }
+
+    // Determine status text/class from stock number
+    function getStatus(stockNum){
+      const s = Number(stockNum);
+      if (s > 10) return {text:'In Stock', cls:'in'};
+      if (s >= 1 && s <= 10) return {text:'Low Stock', cls:'low'};
+      return {text:'Out of Stock', cls:'out'};
+    }
+
+    // Render the table
+    function renderTable(){
+      tbody.innerHTML = '';
+      if (products.length === 0){
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 6;
+        td.style.textAlign = 'center';
+        td.style.padding = '18px';
+        td.textContent = 'No products added yet.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      products.forEach(prod => {
+        const tr = document.createElement('tr');
+
+        const tdName = document.createElement('td');
+        tdName.textContent = prod.name;
+        tr.appendChild(tdName);
+
+        const tdCat = document.createElement('td');
+        tdCat.textContent = prod.category;
+        tr.appendChild(tdCat);
+
+        const tdPrice = document.createElement('td');
+        tdPrice.textContent = Number(prod.price).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        tr.appendChild(tdPrice);
+
+        const tdStock = document.createElement('td');
+        tdStock.textContent = String(prod.stock);
+        tr.appendChild(tdStock);
+
+        const tdStatus = document.createElement('td');
+        const status = getStatus(prod.stock);
+        const span = document.createElement('span');
+        span.className = status ${status.cls};
+        span.textContent = status.text;
+        tdStatus.appendChild(span);
+        tr.appendChild(tdStatus);
+
+        const tdActions = document.createElement('td');
+        tdActions.className = 'actions';
+
+        // Reduce stock button
+        const reduceBtn = document.createElement('button');
+        reduceBtn.className = 'btn btn-small';
+        reduceBtn.textContent = 'Reduce Stock';
+        reduceBtn.addEventListener('click', () => {
+          reduceStock(prod.id, 1);
+        });
+
+        // Delete button
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-small btn-danger';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', () => {
+          if (confirm(Delete product "${prod.name}"?)) {
+            deleteProduct(prod.id);
+          }
+        });
+
+        tdActions.appendChild(reduceBtn);
+        tdActions.appendChild(delBtn);
+        tr.appendChild(tdActions);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Add product
+    function addProduct(){
+      const name = pname.value.trim();
+      const category = pcat.value || 'Other';
+      const priceVal = Number(price.value);
+      const stockVal = Math.max(0, Math.floor(Number(stock.value)));
+
+      if (!name){
+        alert('Please enter a product name.');
+        pname.focus();
+        return;
+      }
+      if (!pcat.value){
+        alert('Please choose a category.');
+        pcat.focus();
+        return;
+      }
+      if (Number.isNaN(priceVal) || priceVal < 0){
+        alert('Please enter a valid price.');
+        price.focus();
+        return;
+      }
+      if (Number.isNaN(stockVal) || stockVal < 0){
+        alert('Please enter a valid stock quantity (0 or more).');
+        stock.focus();
+        return;
+      }
+
+      const newProd = {
+        id: uid(),
+        name,
+        category,
+        price: Number(priceVal.toFixed(2)),
+        stock: stockVal
+      };
+
+      products.push(newProd);
+      saveProducts();
+      renderTable();
+      clearForm();
+    }
+
+    // Reduce stock by qty (min 0)
+    function reduceStock(id, qty=1){
+      const idx = products.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      const p = products[idx];
+      p.stock = Math.max(0, Number(p.stock) - Number(qty));
+      saveProducts();
+      renderTable();
+    }
+
+    // Delete product
+    function deleteProduct(id){
+      products = products.filter(p => p.id !== id);
+      saveProducts();
+      renderTable();
+    }
+
+    // Clear form fields
+    function clearForm(){
+      pname.value = '';
+      pcat.value = '';
+      price.value = '';
+      stock.value = '';
+      pname.focus();
+    }
+
+    // Initialize - load sample data if empty
+    function init(){
+      loadProducts();
+      // If no products, add a small demo snapshot (optional)
+      if (products.length === 0){
+        products = [
+          {id: uid(), name: 'Sneaker Pro', category:'Clothing', price:1299.00, stock:32},
+          {id: uid(), name: 'Kids Toy Car', category:'Toys', price:499.00, stock:7},
+        ];
+        saveProducts();
+      }
+      renderTable();
+    }
+
+    // Event listeners
+    addBtn.addEventListener('click', addProduct);
+    clearBtn.addEventListener('click', clearForm);
+
+    // Enter key in price or stock triggers add
+    [price, stock].forEach(el => {
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addProduct();
+      });
+    });
+
+    // Start
+    init();
+  </script>
+</body>
+</html>

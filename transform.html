@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        section{
+            margin-top: 100px;
+
+        }
+        div{
+            height: 100px;
+            width: 75px;
+            text-align:center;
+            background-color: red;
+            border: 2px dotted black;
+            margin: 10px;
+        }
+        div:nth-of-type(2n){
+            background-color: green;
+        
+        }
+        div:nth-of-type(3n){
+            background-color: blueviolet;
+        }
+        /* transform */
+        #one{
+            transform:rotate(45deg);
+        }
+        #t{
+            transform: scale(0.5);
+        }
+        #th{
+            transform: translate(50px,50px);
+        }
+        #fo{
+            transform: skew(30deg);
+        }
+    </style>
+</head>
+<body>
+    <section>
+        <div id="one">1</div>
+          <div id="t">2</div>
+            <div id="th">3</div>
+              <div id="fo">4</div>
+                <div id="fi">5</div>
+    </section>
+</body>
+</html>

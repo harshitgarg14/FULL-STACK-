@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Interactive DOM Projects</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f9f9f9;
+    }
+    .task {
+      background: white;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    input, button, textarea, select {
+      padding: 6px;
+      margin: 4px;
+    }
+    .error { color: red; font-size: 0.9em; }
+    .valid { border-color: green !important; }
+    .invalid { border-color: red !important; }
+    ul { padding-left: 20px; }
+    li { margin: 5px 0; }
+    .counter {
+      font-size: 0.9em;
+    }
+    .counter.green { color: green; }
+    .counter.orange { color: orange; }
+    .counter.red { color: red; }
+    .carousel-container {
+      position: relative;
+      text-align: center;
+      margin: 10px 0;
+    }
+    .carousel-container img {
+      max-width: 100%;
+      height: 200px;
+      object-fit: cover;
+      border: 1px solid #ccc;
+    }
+    .product { display: inline-block; margin: 5px; padding: 8px; background: #eee; border-radius: 4px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<!-- Task 1: Dynamic To-Do List -->
+<div class="task">
+  <h2>Task 1: Dynamic To-Do List</h2>
+  <input type="text" id="taskInput" placeholder="Enter a new task" />
+  <button id="addTaskBtn">Add Task</button>
+  <ul id="taskList"></ul>
+</div>
+
+<!-- Task 2: Live Character Counter -->
+<div class="task">
+  <h2>Task 2: Live Character Counter</h2>
+  <textarea id="textInput" rows="4" cols="50" maxlength="100"></textarea>
+  <div id="charCounter" class="counter green">Characters left: 100</div>
+</div>
+
+<!-- Task 3: Image Carousel -->
+<div class="task">
+  <h2>Task 3: Image Carousel</h2>
+  <div class="carousel-container" id="carousel">
+    <img id="carouselImg" src="https://picsum.photos/600/200?random=1" alt="Slide 1" />
+    <button id="prevBtn">Previous</button>
+    <button id="nextBtn">Next</button>
+  </div>
+</div>
+
+<!-- Task 4: Form Validation App -->
+<div class="task">
+  <h2>Task 4: Form Validation App</h2>
+  <form id="regForm">
+    <div>
+      <label>Name:</label><br />
+      <input type="text" id="nameInput" />
+      <div id="nameError" class="error"></div>
+    </div>
+    <div>
+      <label>Email:</label><br />
+      <input type="text" id="emailInput" />
+      <div id="emailError" class="error"></div>
+    </div>
+    <div>
+      <label>Password:</label><br />
+      <input type="password" id="passInput" />
+      <div id="passError" class="error"></div>
+    </div>
+    <button type="submit">Register</button>
+  </form>
+</div>
+
+<!-- Task 5: Interactive Product Filter -->
+<div class="task">
+  <h2>Task 5: Interactive Product Filter</h2>
+  <button id="filterAll">All</button>
+  <button id="filterElectronics">Electronics</button>
+  <button id="filterClothing">Clothing</button>
+  <br /><br />
+  <input type="text" id="searchBox" placeholder="Search products..." />
+  <div id="productContainer"></div>
+</div>
+
+<script>
+// ===
+// TASK 1: Dynamic To-Do List
+// ==
+document.addEventListener('DOMContentLoaded', () => {
+  const taskInput = document.getElementById('taskInput');
+  const addTaskBtn = document.getElementById('addTaskBtn');
+  const taskList = document.getElementById('taskList');
+
+  // Load tasks from localStorage on startup
+  let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+  renderTasks();
+
+  function renderTasks() {
+    taskList.innerHTML = '';
+    tasks.forEach((task, index) => {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.textContent = task.text;
+      span.contentEditable = false;
+
+      const editBtn = document.createElement('button');
+      editBtn.textContent = 'Edit';
+      editBtn.onclick = () => toggleEdit(span, editBtn, index);
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.textContent = 'Delete';
+      deleteBtn.onclick = () => deleteTask(index);
+
+      li.appendChild(span);
+      li.appendChild(editBtn);
+      li.appendChild(deleteBtn);
+      taskList.appendChild(li);
+    });
+  }
+
+  function toggleEdit(span, btn, index) {
+    if (btn.textContent === 'Edit') {
+      span.contentEditable = true;
+      span.focus();
+      btn.textContent = 'Save';
+    } else {
+      span.contentEditable = false;
+      tasks[index].text = span.textContent.trim() || 'Untitled';
+      saveTasks();
+      btn.textContent = 'Edit';
+    }
+  }
+
+  function deleteTask(index) {
+    tasks.splice(index, 1);
+    saveTasks();
+    renderTasks();
+  }
+
+  function saveTasks() {
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+  }
+
+  addTaskBtn.addEventListener('click', () => {
+    const text = taskInput.value.trim();
+    if (text) {
+      tasks.push({ text });
+      saveTasks();
+      renderTasks();
+      taskInput.value = '';
+    }
+  });
+
+  taskInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') addTaskBtn.click();
+  });
+});
+
+// ==============================
+// TASK 2: Live Character Counter
+// ==============================
+(() => {
+  const textInput = document.getElementById('textInput');
+  const charCounter = document.getElementById('charCounter');
+  const MAX = 100;
+
+  textInput.addEventListener('input', () => {
+    const len = textInput.value.length;
+    const remaining = MAX - len;
+    charCounter.textContent = `Characters left: ${remaining}`;
+
+    if (remaining < 20) {
+      charCounter.className = 'counter red';
+    } else if (remaining < 50) {
+      charCounter.className = 'counter orange';
+    } else {
+      charCounter.className = 'counter green';
+    }
+
+    if (remaining <= 0) {
+      textInput.value = textInput.value.substring(0, MAX);
+    }
+  });
+})();
+
+// ==============================
+// TASK 3: Image Carousel
+// ==============================
+(() => {
+  const images = [
+    'https://picsum.photos/600/200?random=1',
+    'https://picsum.photos/600/200?random=2',
+    'https://picsum.photos/600/200?random=3',
+    'https://picsum.photos/600/200?random=4',
+    'https://picsum.photos/600/200?random=5'
+  ];
+  let currentIndex = 0;
+  const carouselImg = document.getElementById('carouselImg');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const carousel = document.getElementById('carousel');
+
+  function showImage(index) {
+    currentIndex = (index + images.length) % images.length;
+    carouselImg.src = images[currentIndex];
+  }
+
+  let slideInterval = setInterval(() => showImage(currentIndex + 1), 3000);
+
+  carousel.addEventListener('mouseenter', () => clearInterval(slideInterval));
+  carousel.addEventListener('mouseleave', () => {
+    slideInterval = setInterval(() => showImage(currentIndex + 1), 3000);
+  });
+
+  prevBtn.addEventListener('click', () => showImage(currentIndex - 1));
+  nextBtn.addEventListener('click', () => showImage(currentIndex + 1));
+})();
+
+// ==============================
+// TASK 4: Form Validation App
+// ==============================
+(() => {
+  const form = document.getElementById('regForm');
+  const nameInput = document.getElementById('nameInput');
+  const emailInput = document.getElementById('emailInput');
+  const passInput = document.getElementById('passInput');
+
+  const nameError = document.getElementById('nameError');
+  const emailError = document.getElementById('emailError');
+  const passError = document.getElementById('passError');
+
+  function validateName() {
+    const val = nameInput.value.trim();
+    if (!val) {
+      nameError.textContent = 'Name is required';
+      nameInput.classList.add('invalid');
+      nameInput.classList.remove('valid');
+      return false;
+    } else {
+      nameError.textContent = '';
+      nameInput.classList.add('valid');
+      nameInput.classList.remove('invalid');
+      return true;
+    }
+  }
+
+  function validateEmail() {
+    const val = emailInput.value.trim();
+    if (!val) {
+      emailError.textContent = 'Email is required';
+      emailInput.classList.add('invalid');
+      emailInput.classList.remove('valid');
+      return false;
+    } else if (!val.includes('@')) {
+      emailError.textContent = 'Email must include "@"';
+      emailInput.classList.add('invalid');
+      emailInput.classList.remove('valid');
+      return false;
+    } else {
+      emailError.textContent = '';
+      emailInput.classList.add('valid');
+      emailInput.classList.remove('invalid');
+      return true;
+    }
+  }
+
+  function validatePassword() {
+    const val = passInput.value;
+    if (val.length < 8) {
+      passError.textContent = 'Password must be at least 8 characters';
+      passInput.classList.add('invalid');
+      passInput.classList.remove('valid');
+      return false;
+    } else {
+      passError.textContent = '';
+      passInput.classList.add('valid');
+      passInput.classList.remove('invalid');
+      return true;
+    }
+  }
+
+  [nameInput, emailInput, passInput].forEach(input => {
+    input.addEventListener('blur', () => {
+      if (input === nameInput) validateName();
+      else if (input === emailInput) validateEmail();
+      else validatePassword();
+    });
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const valid = validateName() && validateEmail() && validatePassword();
+    if (valid) {
+      alert('Form submitted successfully!');
+      form.reset();
+      [nameInput, emailInput, passInput].forEach(el => {
+        el.classList.remove('valid', 'invalid');
+      });
+    }
+  });
+})();
+
+// ==============================
+// TASK 5: Interactive Product Filter
+// ==============================
+(() => {
+  const products = [
+    { name: 'Laptop', category: 'electronics' },
+    { name: 'T-Shirt', category: 'clothing' },
+    { name: 'Novel', category: 'books' },
+    { name: 'Headphones', category: 'electronics' },
+    { name: 'Jeans', category: 'clothing' },
+    { name: 'Cookbook', category: 'books' },
+    { name: 'Smartphone', category: 'electronics' },
+    { name: 'Jacket', category: 'clothing' },
+    { name: 'Biography', category: 'books' },
+    { name: 'Tablet', category: 'electronics' }
+  ];
+
+  const container = document.getElementById('productContainer');
+  const filterAll = document.getElementById('filterAll');
+  const filterElectronics = document.getElementById('filterElectronics');
+  const filterClothing = document.getElementById('filterClothing');
+  const searchBox = document.getElementById('searchBox');
+
+  let currentFilter = 'all';
+
+  function renderProducts(filtered) {
+    container.innerHTML = '';
+    filtered.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'product';
+      div.textContent = `${p.name} (${p.category})`;
+      container.appendChild(div);
+    });
+  }
+
+  function applyFilters() {
+    let filtered = products;
+
+    // Category filter
+    if (currentFilter === 'electronics') {
+      filtered = filtered.filter(p => p.category === 'electronics');
+    } else if (currentFilter === 'clothing') {
+      filtered = filtered.filter(p => p.category === 'clothing');
+    }
+
+    // Search filter
+    const term = searchBox.value.trim().toLowerCase();
+    if (term) {
+      filtered = filtered.filter(p => p.name.toLowerCase().includes(term));
+    }
+
+    renderProducts(filtered);
+  }
+
+  filterAll.addEventListener('click', () => {
+    currentFilter = 'all';
+    applyFilters();
+  });
+
+  filterElectronics.addEventListener('click', () => {
+    currentFilter = 'electronics';
+    applyFilters();
+  });
+
+  filterClothing.addEventListener('click', () => {
+    currentFilter = 'clothing';
+    applyFilters();
+  });
+
+  searchBox.addEventListener('input', applyFilters);
+
+  // Initial render
+  renderProducts(products);
+})();
+</script>
+
+</body>
+</html>
